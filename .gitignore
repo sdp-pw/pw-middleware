@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Logs
+logs/
+*.log
+
+# Podman data volumes
+services/grafana/data/
+services/prometheus/data/
+services/postgres/data/
+services/rabbitmq/data/
+services/rabbitmq/logs/
+services/keycloak/data/
