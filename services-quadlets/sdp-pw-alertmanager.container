@@ -1,0 +1,25 @@
+[Unit]
+Description=SDP.PW Alertmanager
+Documentation=https://prometheus.io/docs/alerting/latest/alertmanager/
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=docker.io/prom/alertmanager:latest
+ContainerName=sdp-pw-alertmanager
+# Expose Alertmanager's web interface
+PublishPort=9093:9093
+# Command to start Alertmanager with a basic configuration
+Exec=/bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yml --storage.path=/alertmanager-data
+Volume=alertmanager-data:/alertmanager-data
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/config/alertmanager:/etc/alertmanager:ro
+Network=sdp_pw_services
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

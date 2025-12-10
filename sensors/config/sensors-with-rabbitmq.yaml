@@ -1,0 +1,59 @@
+sensors:
+  # Sensori di Telemetria
+  telemetry:
+    - id: "TEMP-001"
+      type: "temperature"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      base_value: 75.0
+      noise_level: 0.1
+      trend_range: [-0.05, 0.05]
+      unit: "C"
+      normal_range: [70.0, 80.0]
+      warning_range: [65.0, 85.0]
+      critical_range: [60.0, 90.0]
+      alarm_enabled: true
+
+  # Stazioni di Qualità
+  quality:
+    - id: "QA-001"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 30
+      nc_probability: 0.05  # 5% probabilità di non conformità
+      nc_codes: ["DIM_OUT_OF_TOL", "SURFACE_DEFECT", "MATERIAL_HARDNESS"]
+      severities: ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+
+  # Configurazione Generale
+  global:
+    gateway_url: "https://sdp-pw-gateway:8000"
+    jwt_token: "sensor-token-123"
+    simulation_duration_minutes: 2  # 2 minuti per test
+    log_level: "INFO"
+    network_name: "sdp_pw_sensors-net"
+    
+    # Configurazione HTTP per Gateway (obbligatoria)
+    http:
+      gateway_url: "https://sdp-pw-gateway:8000"
+      timeout_seconds: 30
+      retry_count: 3
+      use_jwt: true
+      verify_tls: true
+      ca_cert: "/certs/ca/ca.crt"
+    
+    # Configurazione RabbitMQ
+    rabbitmq:
+      url: "amqp://guest:guest@sdp.pw:5672/"
+      exchange: "factory.events"
+      secret_key: "sensor-secret-key-123"
+    
+    # Configurazione Keycloak
+    keycloak:
+      base_url: "https://sdp-pw-keycloak:8443"
+      realm: "sdp-pw"
+      client_id: "sensor-client"
+      client_secret: "sensor-secret"
+      audience: "middleware"
+      verify_tls: true
+      ca_cert: "/certs/ca/ca.crt"

@@ -1,0 +1,26 @@
+# Containerfile per sensore individuale Python
+FROM docker.io/library/python:3.11-slim
+
+# Installa dipendenze di sistema
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
+# Imposta directory di lavoro
+WORKDIR /app
+
+# Copia requirements e installa dipendenze Python
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copia il codice sorgente
+COPY sensors/ ./sensors/
+COPY main.py .
+
+# Crea directory per configurazione
+RUN mkdir -p /app/config
+
+# Imposta Python path
+ENV PYTHONPATH=/app:$PYTHONPATH
+
+# Entrypoint
+ENTRYPOINT ["python", "main.py"]

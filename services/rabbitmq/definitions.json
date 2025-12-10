@@ -1,0 +1,147 @@
+{
+  "rabbit_version": "4.1.6",
+  "rabbitmq_version": "4.1.6",
+  "product_name": "RabbitMQ",
+  "product_version": "4.1.6",
+  "users": [
+    {
+      "name": "admin",
+      "password_hash": "LLbrYAu2Kbes0anSfgKV9bLckzRL9ctCJQ/Z5Bm7QjaamBeK",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": "administrator"
+    },
+    {
+      "name": "sensor-user",
+      "password_hash": "Q6955uCmj+lrQH3czicDEjQ34Mg9avd7iozY5GvUO9Y=",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": "management"
+    },
+    {
+      "name": "gateway-user",
+      "password_hash": "jwaPC+O4zJEHEur3NgIoxk0RZhb9uH0DlMAdNDW2gKA=",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": "management"
+    }
+  ],
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "permissions": [
+    {
+      "user": "admin",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    },
+    {
+      "user": "sensor-user",
+      "vhost": "/",
+      "configure": "factory\\.events",
+      "write": "factory\\.events",
+      "read": "factory\\.events"
+    },
+    {
+      "user": "gateway-user",
+      "vhost": "/",
+      "configure": "factory\\.events",
+      "write": "factory\\.events",
+      "read": "factory\\.events"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "factory.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "factory.events.dlx",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "quality.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "factory.events.dlx",
+        "x-dead-letter-routing-key": "quality.dlq",
+        "x-message-ttl": 3600000
+      }
+    },
+    {
+      "name": "quality.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "alerts.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "factory.events.dlx",
+        "x-dead-letter-routing-key": "alerts.dlq",
+        "x-message-ttl": 3600000
+      }
+    },
+    {
+      "name": "alerts.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "factory.events",
+      "vhost": "/",
+      "destination": "quality.q",
+      "destination_type": "queue",
+      "routing_key": "qa.#",
+      "arguments": {}
+    },
+    {
+      "source": "factory.events",
+      "vhost": "/",
+      "destination": "alerts.q",
+      "destination_type": "queue",
+      "routing_key": "telemetry.#",
+      "arguments": {}
+    },
+    {
+      "source": "factory.events.dlx",
+      "vhost": "/",
+      "destination": "quality.dlq",
+      "destination_type": "queue",
+      "routing_key": "quality.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "factory.events.dlx",
+      "vhost": "/",
+      "destination": "alerts.dlq",
+      "destination_type": "queue",
+      "routing_key": "alerts.dlq",
+      "arguments": {}
+    }
+  ],
+  "policies": []
+}

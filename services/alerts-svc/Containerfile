@@ -1,0 +1,82 @@
+# Containerfile per Alerts Service - SDP.PW Middleware
+FROM docker.io/library/python:3.12-slim AS builder
+
+# Installa dipendenze di sistema per build
+RUN apt-get update && apt-get install -y \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+# Crea directory di lavoro
+WORKDIR /app
+
+# Copia requirements
+COPY requirements.txt .
+
+# Installa dipendenze Python
+RUN pip install --no-cache-dir --user -r requirements.txt
+
+# Stage finale
+FROM docker.io/library/python:3.12-slim
+
+# Installa runtime dependencies (incluse gosu per cambio utente)
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    curl \
+    postgresql-client \
+    gosu \
+    && rm -rf /var/lib/apt/lists/*
+
+# Crea utente non-root
+RUN useradd -m -u 1000 alerts
+
+# Crea directory di lavoro
+WORKDIR /app
+
+# Copia dipendenze Python da builder
+COPY --from=builder /root/.local /home/alerts/.local
+
+# Copia codice sorgente
+COPY main.py .
+
+# Copia script wrapper per gestione certificati TLS
+COPY run.sh /usr/local/bin/run.sh
+RUN chmod +x /usr/local/bin/run.sh
+
+# Crea directory per certificati
+RUN mkdir -p /app/certs
+
+# Cambia ownership
+RUN chown -R alerts:alerts /app /home/alerts/.local
+
+# Cambia utente (sarà cambiato dallo script wrapper)
+USER root
+
+# Aggiungi .local/bin al PATH
+ENV PATH=/home/alerts/.local/bin:$PATH
+
+# Variabili d'ambiente di default
+# Configurazione RabbitMQ
+ENV RABBITMQ_URL=amqps://admin:admin@sdp-pw-rabbitmq:5671/
+ENV RABBITMQ_EXCHANGE=factory.events
+ENV RABBITMQ_QUEUE=alerts.q
+ENV RABBITMQ_ROUTING_KEY=telemetry.#
+ENV RABBITMQ_TLS_ENABLED=true
+# Nota: RABBITMQ_CA_CERT, RABBITMQ_CLIENT_CERT, RABBITMQ_CLIENT_KEY devono essere passate al runtime
+
+# Configurazione Database (default)
+ENV DATABASE_URL=postgresql://sdp_user:sdp_password@postgres:5432/sdp_db?sslmode=require
+ENV DATABASE_SSL_ENABLED=true
+# Nota: DATABASE_CA_CERT deve essere passata al runtime
+
+# Configurazione Keycloak (default)
+ENV KEYCLOAK_URL=https://sdp-pw-keycloak:8443
+ENV KEYCLOAK_REALM=sdp-pw
+ENV KEYCLOAK_CLIENT_ID=alerts-svc-client
+ENV KEYCLOAK_CLIENT_SECRET=alerts-svc-secret
+
+# Espone porta metriche/health
+EXPOSE 9002
+
+# Comando di avvio (eseguito tramite wrapper che gestisce certificati)
+ENTRYPOINT ["/usr/local/bin/run.sh"]
+CMD ["python3", "main.py"]

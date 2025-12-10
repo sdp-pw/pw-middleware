@@ -1,0 +1,53 @@
+[Unit]
+Description=SDP.PW Keycloak Identity Provider
+Documentation=https://www.keycloak.org/documentation
+Wants=network-online.target
+After=network-online.target
+Requires=sdp-pw-postgres.service
+After=sdp-pw-postgres.service
+
+[Container]
+Image=sdp.pw/keycloak:latest
+Pull=never
+ContainerName=sdp-pw-keycloak
+UserNS=keep-id
+Environment=KEYCLOAK_ADMIN=admin
+Environment=KEYCLOAK_ADMIN_PASSWORD=admin
+Environment=KC_DB=postgres
+# NOTA SICUREZZA: Usiamo postgres/postgres per semplicità in sviluppo/test.
+# In produzione, creare un utente dedicato con privilegi limitati
+Environment=KC_DB_URL=jdbc:postgresql://sdp-pw-postgres:5432/keycloak_db
+Environment=KC_DB_USERNAME=postgres
+Environment=KC_DB_PASSWORD=postgres
+Environment=KC_HOSTNAME=sdp-pw-keycloak
+Environment=KC_HTTP_ENABLED=false
+Environment=KC_HTTPS_ENABLED=true
+Environment=KC_HTTPS_PORT=8443
+Environment=KC_HTTPS_CERTIFICATE_FILE=/certs/keycloak/server.crt
+Environment=KC_HTTPS_CERTIFICATE_KEY_FILE=/certs/keycloak/server.key
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/keycloak/data:/opt/keycloak/data
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/keycloak/logs:/opt/keycloak/logs
+# Volume certificati: montato senza :ro per permettere la modifica dei permessi da parte dell'entrypoint
+# Se preferisci :ro per sicurezza, sistema i permessi sul filesystem host prima con:
+# chmod 644 config/certs/keycloak/server.crt config/certs/keycloak/server.key
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/config/certs:/certs
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/keycloak/keycloak.conf:/opt/keycloak/conf/keycloak.conf:ro
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/keycloak/entrypoint.sh:/opt/keycloak/bin/entrypoint.sh:ro
+PublishPort=8443:8443
+Network=sdp_pw_infrastructure
+Network=sdp_pw_services
+Network=sdp_pw_sensors
+HealthCmd=curl -k -f https://localhost:8443/health/ready
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=5
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

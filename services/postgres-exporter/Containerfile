@@ -1,0 +1,11 @@
+# Containerfile per PostgreSQL Exporter - SDP.PW Middleware
+FROM docker.io/prometheuscommunity/postgres-exporter:v0.13.2
+
+# Configurazione PostgreSQL (default)
+ENV DATA_SOURCE_NAME=postgresql://sdp_user:sdp_password@sdp-pw-postgres:5432/sdp_db?sslmode=require
+
+# Espone porta exporter
+EXPOSE 9187
+
+# Il comando di avvio è già definito nell'immagine base
+# Non serve ridefinire CMD, usa quello dell'immagine base

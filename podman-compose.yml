@@ -1,0 +1,295 @@
+version: '3.8'
+
+services:
+  postgres:
+    build:
+      context: ./services/postgres
+      dockerfile: Containerfile
+    container_name: sdp-pw-postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./config/certs/postgres:/certs/postgres:ro
+    ports:
+      - "5432:5432"
+    networks:
+      - services-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    build:
+      context: ./services/rabbitmq
+      dockerfile: Containerfile
+    container_name: sdp-pw-rabbitmq
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - rabbitmq_logs:/var/log/rabbitmq
+      - ./config/certs:/certs:ro
+    ports:
+      - "5671:5671"   # AMQPS
+      - "15671:15671" # Management TLS
+    networks:
+      - services-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      - postgres
+
+  keycloak:
+    build:
+      context: ./services/keycloak
+      dockerfile: Containerfile
+    image: sdp.pw/keycloak:latest
+    container_name: sdp-pw-keycloak
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      # NOTA SICUREZZA: Usiamo postgres/postgres per semplicità in sviluppo/test.
+      # In produzione, creare un utente dedicato con privilegi limitati
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db?sslmode=require
+      KC_DB_USERNAME: postgres
+      KC_DB_PASSWORD: postgres
+      KC_HTTP_ENABLED: "false"
+      KC_HTTPS_PORT: 8443
+      KC_HTTPS_CERTIFICATE_FILE: /certs/keycloak/server.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /certs/keycloak/server.key
+      KC_HOSTNAME: sdp-pw-keycloak
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - keycloak_logs:/opt/keycloak/logs
+      - ./config/certs:/certs:ro
+      - ./services/keycloak/keycloak.conf:/opt/keycloak/conf/keycloak.conf:ro
+      - ./services/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+      - ./services/keycloak/entrypoint.sh:/opt/keycloak/bin/entrypoint.sh:ro
+    user: "0:0"
+    entrypoint: ["/bin/bash", "/opt/keycloak/bin/entrypoint.sh"]
+    command: []
+    ports:
+      - "8443:8443"
+    networks:
+      - infrastructure-net
+      - services-net
+      - sensors-net
+    healthcheck:
+      # Utilizziamo bash non avendo curl nell'immagine di keycloak
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8443 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep '200 OK'"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: ./services/gateway
+      dockerfile: Containerfile
+    image: sdp.pw/gateway:latest
+    container_name: sdp-pw-gateway
+    environment:
+      # Variabili runtime che dipendono dal mount point dei certificati
+      GATEWAY_TLS_CERTFILE: /certs/gateway/server.crt
+      GATEWAY_TLS_KEYFILE: /certs/gateway/server.key
+      RABBITMQ_CA_CERT: /certs/ca/ca.crt
+      RABBITMQ_CLIENT_CERT: /certs/gateway/client.crt
+      RABBITMQ_CLIENT_KEY: /certs/gateway/client.key
+      KEYCLOAK_CA_CERT: /certs/ca/ca.crt
+      DATABASE_CA_CERT: /certs/ca/ca.crt
+    volumes:
+      - gateway_logs:/app/logs
+      - ./config/certs:/certs:ro
+    ports:
+      - "8000:8000"
+    networks:
+      - infrastructure-net
+      - services-net
+      - sensors-net
+    healthcheck:
+      test: ["CMD", "curl", "-k", "https://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  quality-svc:
+    build:
+      context: ./services/quality-svc
+      dockerfile: Containerfile
+    image: sdp.pw/quality-svc:latest
+    container_name: sdp-pw-quality-svc
+    environment:
+      # Variabili runtime che dipendono dal mount point dei certificati
+      RABBITMQ_CA_CERT: /certs/ca/ca.crt
+      RABBITMQ_CLIENT_CERT: /certs/quality-svc/client.crt
+      RABBITMQ_CLIENT_KEY: /certs/quality-svc/client.key
+      DATABASE_CA_CERT: /certs/ca/ca.crt
+    volumes:
+      - quality_svc_logs:/app/logs
+      - ./config/certs:/certs:ro
+    ports:
+      - "9001:9001"   # Metriche Prometheus quality-svc
+    networks:
+      - services-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9001/metrics"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  alerts-svc:
+    build:
+      context: ./services/alerts-svc
+      dockerfile: Containerfile
+    image: sdp.pw/alerts-svc:latest
+    container_name: sdp-pw-alerts-svc
+    environment:
+      # Variabili runtime che dipendono dal mount point dei certificati
+      RABBITMQ_CA_CERT: /certs/ca/ca.crt
+      RABBITMQ_CLIENT_CERT: /certs/alerts-svc/client.crt
+      RABBITMQ_CLIENT_KEY: /certs/alerts-svc/client.key
+      DATABASE_CA_CERT: /certs/ca/ca.crt
+    volumes:
+      - alerts_svc_logs:/app/logs
+      - ./config/certs:/certs:ro
+    ports:
+      - "9002:9002"   # Metriche Prometheus alerts-svc
+    networks:
+      - services-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9002/metrics"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  prometheus:
+    image: docker.io/prom/prometheus:latest
+    container_name: sdp-pw-prometheus
+    volumes:
+      - ./services/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./services/prometheus/rules:/etc/prometheus/rules
+      - prometheus_data:/prometheus
+      - ./config/certs:/certs:ro
+    ports:
+      - "9090:9090"
+    networks:
+      - infrastructure-net
+      - services-net
+
+  grafana:
+    image: docker.io/grafana/grafana:12.3.0
+    container_name: sdp-pw-grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_DEFAULT_LANGUAGE: it
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./services/grafana/dashboards:/var/lib/grafana/dashboards
+      - ./services/grafana/provisioning:/etc/grafana/provisioning
+    ports:
+      - "3000:3000"
+    networks:
+      - infrastructure-net
+      - services-net
+    depends_on:
+      - prometheus
+
+  postgres-exporter:
+    build:
+      context: ./services/postgres-exporter
+      dockerfile: Containerfile
+    image: sdp.pw/postgres-exporter:latest
+    container_name: sdp-pw-postgres-exporter
+    ports:
+      - "9187:9187"
+    networks:
+      - services-net
+    depends_on:
+      - postgres
+
+  rabbitmq-exporter:
+    build:
+      context: ./services/rabbitmq-exporter
+      dockerfile: Containerfile
+    image: sdp.pw/rabbitmq-exporter:latest
+    container_name: sdp-pw-rabbitmq-exporter
+    environment:
+      # Variabile runtime che dipende dal mount point dei certificati
+      # CAFILE: certificato CA per verificare il certificato server RabbitMQ
+      CAFILE: /certs/ca/ca.crt
+      # CERTFILE e KEYFILE: certificati client per mTLS (opzionale per Management API)
+      # Se non forniti, l'exporter si connette senza client cert (solo verifica server)
+      # CERTFILE: /certs/gateway/client.crt
+      # KEYFILE: /certs/gateway/client.key
+    volumes:
+      - ./config/certs:/certs:ro
+    ports:
+      - "9419:9419"
+    networks:
+      - services-net
+    depends_on:
+      - rabbitmq
+
+volumes:
+  postgres_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+  rabbitmq_logs:
+    driver: local
+  keycloak_data:
+    driver: local
+  keycloak_logs:
+    driver: local
+  gateway_logs:
+    driver: local
+  quality_svc_logs:
+    driver: local
+  alerts_svc_logs:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+
+networks:
+  infrastructure-net:
+    name: sdp_pw_infrastructure-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.25.0.0/28
+  services-net:
+    name: sdp_pw_services-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.76.0.0/28
+  sensors-net:
+    name: sdp_pw_sensors-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.85.0.0/24

@@ -1,0 +1,11 @@
+[Unit]
+Description=SDP.PW Infrastructure Network
+Wants=network-online.target
+After=network-online.target
+
+[Network]
+Driver=bridge
+Subnet=10.10.1.0/24
+Gateway=10.10.1.1
+IPRange=10.10.1.0/24
+NetworkName=sdp_pw_infrastructure

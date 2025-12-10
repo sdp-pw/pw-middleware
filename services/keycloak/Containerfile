@@ -1,0 +1,31 @@
+# Containerfile per Keycloak
+# Utilizzato per avere curl nell'immagine in fase di debug
+FROM docker.io/redhat/ubi9-minimal:latest AS curl-builder
+RUN mkdir -p /tmp/curl-deps && \
+    cp /usr/bin/curl /tmp/curl-deps/ && \
+    ldd /usr/bin/curl | grep -o '/[^ ]*' | xargs -I {} cp {} /tmp/curl-deps/ 2>/dev/null || true
+
+FROM docker.io/keycloak/keycloak:26.4.6
+
+USER root
+COPY --from=curl-builder /tmp/curl-deps/ /tmp/curl-deps/
+# Copia curl e librerie nelle directory appropriate
+RUN mkdir -p /usr/lib64 && \
+    cp /tmp/curl-deps/curl /usr/bin/curl && \
+    cp /tmp/curl-deps/*.so* /usr/lib64/ 2>/dev/null || true && \
+    rm -rf /tmp/curl-deps && \
+    echo "curl installato per healthcheck"
+USER 1000
+
+# Copia configurazione personalizzata
+COPY realm-export.json /opt/keycloak/data/import/realm-export.json
+COPY keycloak.conf /opt/keycloak/conf/keycloak.conf
+COPY --chmod=755 entrypoint.sh /opt/keycloak/bin/entrypoint.sh
+
+RUN mkdir -p /opt/keycloak/data
+
+# Espone porta HTTPS
+EXPOSE 8443
+
+ENTRYPOINT ["/opt/keycloak/bin/entrypoint.sh"]
+CMD []

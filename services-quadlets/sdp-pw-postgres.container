@@ -1,0 +1,35 @@
+[Unit]
+Description=SDP.PW PostgreSQL Database
+Documentation=https://www.postgresql.org/docs/
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=sdp.pw/postgres:latest
+Pull=never
+ContainerName=sdp-pw-postgres
+Environment=POSTGRES_DB=sdp_pw
+Environment=POSTGRES_USER=postgres
+Environment=POSTGRES_PASSWORD=postgres
+# Persistenza dati
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/postgres/data:/var/lib/postgresql/data:U
+# Script init (opzionale, baked in image, ma utile per dev)
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+# Certificati per custom image (wrapper li copia e configura SSL)
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/config/certs/postgres:/certs/postgres:ro
+PublishPort=5432:5432
+HealthCmd=pg_isready -U postgres
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=5
+Network=sdp_pw_services:alias=postgres
+
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

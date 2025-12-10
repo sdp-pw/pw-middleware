@@ -1,0 +1,30 @@
+[Unit]
+Description=SDP.PW Prometheus Monitoring System
+Documentation=https://prometheus.io/docs/introduction/overview/
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=docker.io/prom/prometheus:latest
+ContainerName=sdp-pw-prometheus
+# Utente root necessario per accedere ai certificati se i permessi sono restrittivi,
+# oppure assicurarsi che l'utente prometheus (65534) possa leggerli.
+# User=root
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/prometheus/data:/prometheus:U
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/prometheus/rules:/etc/prometheus/rules:ro
+# Volume certificati per scraping HTTPS (Gateway)
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/config/certs/ca:/certs/ca:ro
+PublishPort=9090:9090
+Network=sdp_pw_services
+# Aggiungi extra_hosts per risolvere i nomi dei servizi se non funziona il DNS interno
+# Ma con Podman DNS dovrebbe andare.
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

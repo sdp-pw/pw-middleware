@@ -1,0 +1,8 @@
+# Prometheus Web Configuration - TLS
+# File: services/prometheus/web-config.yml
+
+tls_server_config:
+  cert_file: /certs/prometheus/server.crt
+  key_file: /certs/prometheus/server.key
+  # Non richiedere certificati client (mTLS) - permette connessioni senza certificato client
+  client_auth_type: "NoClientCert"

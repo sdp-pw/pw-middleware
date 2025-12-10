@@ -13,3 +13,6 @@ services/postgres/data/
 services/rabbitmq/data/
 services/rabbitmq/logs/
 services/keycloak/data/
+
+# Configurazione quadlets per i sensori simulati
+sensors/quadlets/*

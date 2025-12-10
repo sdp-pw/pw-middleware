@@ -1,0 +1,175 @@
+sensors:
+  # Sensori di Telemetria
+  telemetry:
+    # Sensore Temperatura
+    - id: "TEMP-001"
+      type: "temperature"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      base_value: 75.0
+      noise_level: 0.1
+      trend_range: [-0.05, 0.05]
+      unit: "C"
+      normal_range: [20.0, 80.0]
+      warning_range: [80.0, 90.0]
+      critical_range: [90.0, 100.0]
+      alarm_enabled: true
+      
+    # Sensore Umidità
+    - id: "HUM-001"
+      type: "humidity"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      base_value: 45.0
+      noise_level: 2.0
+      trend_range: [-1.0, 1.0]
+      unit: "%RH"
+      normal_range: [30.0, 60.0]
+      warning_range: [60.0, 70.0]
+      critical_range: [70.0, 100.0]
+      alarm_enabled: true
+
+    # Sensore Qualità Aria
+    - id: "AIR-001"
+      type: "air_quality"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      base_value: 150.0
+      noise_level: 10.0
+      trend_range: [-5.0, 5.0]
+      unit: "AQI"
+      normal_range: [0.0, 100.0]
+      warning_range: [100.0, 150.0]
+      critical_range: [150.0, 500.0]
+      alarm_enabled: true
+
+    # Sensore Presenza Gas
+    - id: "GAS-001"
+      type: "gas_presence"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      base_value: 0.0
+      noise_level: 0.1
+      trend_range: [-0.05, 0.05]
+      unit: "ppm"
+      normal_range: [0.0, 10.0]
+      warning_range: [10.0, 25.0]
+      critical_range: [25.0, 1000.0]
+      alarm_enabled: true
+
+    # Sensore Pressione
+    - id: "PRESS-001"
+      type: "pressure"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      base_value: 1.2
+      noise_level: 0.05
+      trend_range: [-0.02, 0.02]
+      unit: "bar"
+      normal_range: [0.8, 1.5]
+      warning_range: [1.5, 2.0]
+      critical_range: [2.0, 5.0]
+      alarm_enabled: true
+
+    # Sensore Vibrazione
+    - id: "VIB-001"
+      type: "vibration"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      base_value: 0.5
+      noise_level: 0.02
+      trend_range: [-0.01, 0.01]
+      unit: "mm/s"
+      normal_range: [0.0, 2.0]
+      warning_range: [2.0, 4.0]
+      critical_range: [4.0, 10.0]
+      alarm_enabled: true
+
+    # Sensore Decibel
+    - id: "DB-001"
+      type: "decibel"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      base_value: 65.0
+      noise_level: 2.0
+      trend_range: [-1.0, 1.0]
+      unit: "dB"
+      normal_range: [40.0, 70.0]
+      warning_range: [70.0, 85.0]
+      critical_range: [85.0, 120.0]
+      alarm_enabled: true
+
+    # Sensore Controllo Allagamenti
+    - id: "FLOOD-001"
+      type: "flood_control"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      base_value: 0.0
+      noise_level: 0.01
+      trend_range: [-0.005, 0.005]
+      unit: "mm"
+      normal_range: [0.0, 5.0]
+      warning_range: [5.0, 10.0]
+      critical_range: [10.0, 100.0]
+      alarm_enabled: true
+
+    # Sensore Consumo Energetico
+    - id: "ENERGY-001"
+      type: "energy_consumption"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      base_value: 15.5
+      noise_level: 0.5
+      trend_range: [-0.2, 0.2]
+      unit: "kW"
+      normal_range: [10.0, 20.0]
+      warning_range: [20.0, 25.0]
+      critical_range: [25.0, 50.0]
+      alarm_enabled: true
+
+  # Stazioni di Qualità
+  quality:
+    - id: "QA-001"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      nc_probability: 0.05  # 5% probabilità di non conformità
+      nc_codes: ["DIM_OUT_OF_TOL", "SURFACE_DEFECT", "MATERIAL_HARDNESS"]
+      severities: ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+
+# Configurazione Generale
+global:
+  gateway_url: "https://sdp-pw-gateway:8000"  # Gateway raggiungibile via DNS interno
+  jwt_token: "sensor-token-123"
+  simulation_duration_minutes: 86400
+  log_level: "DEBUG"
+  network_name: "sdp_pw_sensors-net"
+  
+  # Configurazione HTTP per Gateway
+  http:
+    gateway_url: "https://sdp-pw-gateway:8000"  # Gateway via DNS interno
+    timeout_seconds: 30
+    retry_count: 3
+    use_jwt: true
+    verify_tls: true
+    ca_cert: "/certs/ca/ca.crt"
+  
+  # Configurazione Keycloak
+  keycloak:
+    base_url: "https://sdp-pw-keycloak:8443"  # Keycloak via DNS interno (HTTPS sulla porta 8443)
+    realm: "sdp-pw"
+    client_id: "sensor-client"
+    client_secret: "sensor-secret"  # Fallback per compatibilità
+    client_secret_file: "/opt/sdp-pw/sensor-secret.txt"  # File per rotazione dinamica
+    audience: "middleware"
+    verify_tls: false  # Disabilita verifica TLS per connessioni interne (usa CA cert in produzione)
+    ca_cert: "/certs/ca/ca.crt"

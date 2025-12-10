@@ -1,0 +1,250 @@
+# SDP.PW Middleware - Prometheus Alerting Rules
+
+groups:
+  # ===========================================
+  # Infrastructure Alerts
+  # ===========================================
+  - name: infrastructure
+    rules:
+      # RabbitMQ Down
+      - alert: RabbitMQDown
+        expr: up{job="rabbitmq"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: rabbitmq
+        annotations:
+          summary: "RabbitMQ is down"
+          description: "RabbitMQ service has been down for more than 1 minute"
+          runbook_url: "https://docs.sdp.pw/runbooks/rabbitmq-down"
+
+      # PostgreSQL Down
+      - alert: PostgreSQLDown
+        expr: up{job="postgresql"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: postgresql
+        annotations:
+          summary: "PostgreSQL is down"
+          description: "PostgreSQL service has been down for more than 1 minute"
+          runbook_url: "https://docs.sdp.pw/runbooks/postgresql-down"
+
+      # Gateway Down
+      - alert: GatewayDown
+        expr: up{job="gateway"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: gateway
+        annotations:
+          summary: "Gateway is down"
+          description: "FastAPI Gateway has been down for more than 30 seconds"
+          runbook_url: "https://docs.sdp.pw/runbooks/gateway-down"
+
+      # High Memory Usage
+      - alert: HighMemoryUsage
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is above 90% for more than 5 minutes"
+
+      # High CPU Usage
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is above 80% for more than 5 minutes"
+
+  # ===========================================
+  # RabbitMQ Alerts
+  # ===========================================
+  - name: rabbitmq
+    rules:
+      # Queue Length High
+      - alert: RabbitMQQueueLengthHigh
+        expr: rabbitmq_queue_messages > 1000
+        for: 2m
+        labels:
+          severity: warning
+          service: rabbitmq
+        annotations:
+          summary: "RabbitMQ queue length is high"
+          description: "Queue {{ $labels.queue }} has {{ $value }} messages"
+
+      # Queue Length Critical
+      - alert: RabbitMQQueueLengthCritical
+        expr: rabbitmq_queue_messages > 5000
+        for: 1m
+        labels:
+          severity: critical
+          service: rabbitmq
+        annotations:
+          summary: "RabbitMQ queue length is critical"
+          description: "Queue {{ $labels.queue }} has {{ $value }} messages"
+
+      # Message Rate High
+      - alert: RabbitMQMessageRateHigh
+        expr: rate(rabbitmq_queue_messages_published_total[5m]) > 100
+        for: 2m
+        labels:
+          severity: warning
+          service: rabbitmq
+        annotations:
+          summary: "RabbitMQ message rate is high"
+          description: "Message rate is {{ $value }} messages/second"
+
+      # Consumer Down
+      - alert: RabbitMQConsumerDown
+        expr: rabbitmq_queue_consumers == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: rabbitmq
+        annotations:
+          summary: "RabbitMQ consumer is down"
+          description: "No consumers for queue {{ $labels.queue }}"
+
+  # ===========================================
+  # Database Alerts
+  # ===========================================
+  - name: database
+    rules:
+      # Database Connections High
+      - alert: PostgreSQLConnectionsHigh
+        expr: pg_stat_database_numbackends / pg_settings_max_connections > 0.8
+        for: 2m
+        labels:
+          severity: warning
+          service: postgresql
+        annotations:
+          summary: "PostgreSQL connections are high"
+          description: "Database connections are at {{ $value | humanizePercentage }} of maximum"
+
+      # Database Size High
+      - alert: PostgreSQLSizeHigh
+        expr: pg_database_size_bytes > 10737418240  # 10GB
+        for: 5m
+        labels:
+          severity: warning
+          service: postgresql
+        annotations:
+          summary: "PostgreSQL database size is high"
+          description: "Database size is {{ $value | humanize1024 }}"
+
+      # Slow Queries
+      - alert: PostgreSQLSlowQueries
+        expr: rate(pg_stat_database_tup_returned[5m]) / rate(pg_stat_database_tup_fetched[5m]) < 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: postgresql
+        annotations:
+          summary: "PostgreSQL slow queries detected"
+          description: "Query efficiency is below 10%"
+
+  # ===========================================
+  # Application Alerts
+  # ===========================================
+  - name: application
+    rules:
+      # Gateway Response Time High
+      - alert: GatewayResponseTimeHigh
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="gateway"}[5m])) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          service: gateway
+        annotations:
+          summary: "Gateway response time is high"
+          description: "95th percentile response time is {{ $value }}s"
+
+      # Gateway Error Rate High
+      - alert: GatewayErrorRateHigh
+        expr: rate(http_requests_total{job="gateway",status=~"5.."}[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: critical
+          service: gateway
+        annotations:
+          summary: "Gateway error rate is high"
+          description: "Error rate is {{ $value }} errors/second"
+
+      # Quality Service Processing Rate Low
+      - alert: QualityServiceProcessingRateLow
+        expr: rate(quality_messages_processed_total[5m]) < 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: quality-svc
+        annotations:
+          summary: "Quality Service processing rate is low"
+          description: "Processing rate is {{ $value }} messages/second"
+
+      # Alerts Service Anomaly Rate High
+      - alert: AlertsServiceAnomalyRateHigh
+        expr: rate(alerts_anomalies_detected_total[5m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+          service: alerts-svc
+        annotations:
+          summary: "Alerts Service anomaly rate is high"
+          description: "Anomaly detection rate is {{ $value }} anomalies/second"
+
+  # ===========================================
+  # Business Logic Alerts
+  # ===========================================
+  - name: business
+    rules:
+      # High Quality Non-Conformities
+      - alert: HighQualityNonConformities
+        expr: increase(quality_non_conformities_total[1h]) > 50
+        for: 0m
+        labels:
+          severity: warning
+          service: quality-svc
+        annotations:
+          summary: "High number of quality non-conformities"
+          description: "{{ $value }} non-conformities detected in the last hour"
+
+      # Critical Quality Issues
+      - alert: CriticalQualityIssues
+        expr: increase(quality_non_conformities_total{severity="HIGH"}[1h]) > 10
+        for: 0m
+        labels:
+          severity: critical
+          service: quality-svc
+        annotations:
+          summary: "Critical quality issues detected"
+          description: "{{ $value }} HIGH severity non-conformities in the last hour"
+
+      # Anomaly Detection Overload
+      - alert: AnomalyDetectionOverload
+        expr: increase(alerts_anomalies_detected_total[1h]) > 100
+        for: 0m
+        labels:
+          severity: warning
+          service: alerts-svc
+        annotations:
+          summary: "Anomaly detection overload"
+          description: "{{ $value }} anomalies detected in the last hour"
+
+      # Message Processing Lag
+      - alert: MessageProcessingLag
+        expr: rabbitmq_queue_messages_unacknowledged > 100
+        for: 5m
+        labels:
+          severity: warning
+          service: rabbitmq
+        annotations:
+          summary: "Message processing lag detected"
+          description: "{{ $value }} unacknowledged messages in queue {{ $labels.queue }}"

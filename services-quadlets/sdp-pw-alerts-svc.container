@@ -1,0 +1,36 @@
+[Unit]
+Description=SDP.PW Alerts Service (Anomaly Detection)
+Wants=network-online.target
+After=network-online.target
+Requires=sdp-pw-rabbitmq.service sdp-pw-postgres.service
+After=sdp-pw-rabbitmq.service sdp-pw-postgres.service
+
+[Container]
+Image=sdp.pw/alerts-svc:latest
+Pull=never
+ContainerName=sdp-pw-alerts-svc
+UserNS=keep-id
+Environment=RABBITMQ_URL=amqps://admin:admin@sdp-pw-rabbitmq:5671/
+Environment=DATABASE_URL=postgresql://sdp_user:sdp_password@postgres:5432/sdp_db?sslmode=require
+Environment=DATABASE_SSL_ENABLED=true
+# Certificati per client RabbitMQ e Postgres
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/config/certs/alerts-svc:/certs/alerts-svc:ro
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/config/certs/ca:/certs/ca:ro
+# Configura path certificati
+Environment=RABBITMQ_CA_CERT=/certs/ca/ca.crt
+Environment=RABBITMQ_CLIENT_CERT=/certs/client/client.crt
+Environment=RABBITMQ_CLIENT_KEY=/certs/client/client.key
+Environment=KEYCLOAK_CA_CERT=/certs/ca/ca.crt
+Environment=SSL_CERT_FILE=/certs/ca/ca.crt
+Environment=DATABASE_CA_CERT=/certs/ca/ca.crt
+PublishPort=9002:9002
+Network=sdp_pw_services
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

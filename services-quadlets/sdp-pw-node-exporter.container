@@ -1,0 +1,27 @@
+[Unit]
+Description=SDP.PW Node Exporter
+Documentation=https://github.com/prometheus/node_exporter
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=quay.io/prometheus/node-exporter:v1.7.0
+ContainerName=sdp-pw-node-exporter
+# Expose Node Exporter's metrics
+PublishPort=9100:9100
+# Node Exporter needs access to host system files for metrics
+Volume=/proc:/host/proc:ro
+Volume=/sys:/host/sys:ro
+Volume=/:/host:ro,rslave
+# Command to ensure it collects metrics from the host
+Exec=/bin/node_exporter --path.procfs=/host/proc --path.sysfs=/host/sys --path.rootfs=/host
+Network=sdp_pw_services
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

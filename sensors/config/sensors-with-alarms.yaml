@@ -1,0 +1,110 @@
+sensors:
+  # Sensori di Telemetria con Soglie di Allarme
+  telemetry:
+    - id: "TEMP-001"
+      type: "temperature"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 5
+      base_value: 75.0
+      noise_level: 0.1
+      trend_range: [-5.0, 5.0]        # Allineato al normal_range
+      unit: "C"
+      # Soglie di allarme per temperatura
+      normal_range: [70.0, 80.0]      # Range normale: 70-80°C
+      warning_range: [65.0, 85.0]     # Range warning: 65-85°C
+      critical_range: [60.0, 90.0]    # Range critico: 60-90°C
+      alarm_enabled: true
+      
+    - id: "TEMP-002"
+      type: "temperature"
+      line_id: "L2"
+      station_id: "ST-4"
+      interval_seconds: 5
+      base_value: 78.0
+      noise_level: 0.15
+      trend_range: [-3.0, 3.0]        # Allineato al normal_range (6.0°C)
+      unit: "C"
+      # Soglie più strette per linea critica
+      normal_range: [75.0, 81.0]      # Range normale: 75-81°C (centro: 78.0°C)
+      warning_range: [72.0, 84.0]     # Range warning: 72-84°C
+      critical_range: [68.0, 88.0]    # Range critico: 68-88°C
+      alarm_enabled: true
+      
+    - id: "PRESS-001"
+      type: "pressure"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 8
+      base_value: 1.2
+      noise_level: 0.05
+      trend_range: [-0.1, 0.1]        # Allineato al normal_range (0.2 bar)
+      unit: "bar"
+      # Soglie per pressione
+      normal_range: [1.1, 1.3]        # Range normale: 1.1-1.3 bar (centro: 1.2 bar)
+      warning_range: [1.0, 1.4]       # Range warning: 1.0-1.4 bar
+      critical_range: [0.8, 1.6]      # Range critico: 0.8-1.6 bar
+      alarm_enabled: true
+      
+    - id: "VIB-001"
+      type: "vibration"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 3
+      base_value: 0.5
+      noise_level: 0.02
+      trend_range: [-0.2, 0.2]        # Allineato al normal_range (0.4 mm/s)
+      unit: "mm/s"
+      # Soglie per vibrazione
+      normal_range: [0.3, 0.7]        # Range normale: 0.3-0.7 mm/s (centro: 0.5 mm/s)
+      warning_range: [0.2, 0.8]       # Range warning: 0.2-0.8 mm/s
+      critical_range: [0.1, 1.0]      # Range critico: 0.1-1.0 mm/s
+      alarm_enabled: true
+      
+    - id: "TEMP-003"
+      type: "temperature"
+      line_id: "L3"
+      station_id: "ST-5"
+      interval_seconds: 10
+      base_value: 82.0
+      noise_level: 0.2
+      trend_range: [-7.0, 7.0]        # Allineato al normal_range (14.0°C)
+      unit: "C"
+      # Soglie più ampie per processo stabile
+      normal_range: [75.0, 89.0]      # Range normale: 75-89°C (centro: 82.0°C)
+      warning_range: [70.0, 94.0]     # Range warning: 70-94°C
+      critical_range: [65.0, 99.0]    # Range critico: 65-99°C
+      alarm_enabled: true
+
+  # Stazioni di Qualità (senza soglie, solo probabilità NC)
+  quality:
+    - id: "QA-001"
+      line_id: "L1"
+      station_id: "ST-3"
+      interval_seconds: 30
+      nc_probability: 0.05  # 5% probabilità di non conformità
+      nc_codes: ["DIM_OUT_OF_TOL", "SURFACE_DEFECT", "MATERIAL_HARDNESS"]
+      severities: ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+      
+    - id: "QA-002"
+      line_id: "L2"
+      station_id: "ST-4"
+      interval_seconds: 45
+      nc_probability: 0.03  # 3% probabilità di non conformità
+      nc_codes: ["COLOR_VARIATION", "WEIGHT_DEVIATION", "SURFACE_DEFECT"]
+      severities: ["MEDIUM", "HIGH", "CRITICAL"]
+
+  # Configurazione Generale
+  global:
+    gateway_url: "https://sdp-pw-gateway:8000"
+    jwt_token: "sensor-token-123"
+    simulation_duration_minutes: 60
+    log_level: "INFO"
+    network_name: "sdp_pw_sensors-net"
+    http:
+      gateway_url: "https://sdp-pw-gateway:8000"
+      timeout_seconds: 30
+      retry_count: 3
+      use_jwt: true
+      verify_tls: true
+      ca_cert: "/certs/ca/ca.crt"

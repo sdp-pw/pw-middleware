@@ -1,0 +1,29 @@
+# Containerfile per Grafana - SDP.PW Middleware
+FROM docker.io/grafana/grafana:10.1.0
+
+# Copia configurazioni di provisioning
+COPY provisioning/ /etc/grafana/provisioning/
+
+# Copia dashboard
+COPY dashboards/ /var/lib/grafana/dashboards/
+
+# Espone porta Grafana
+EXPOSE 3000
+
+# Variabili d'ambiente
+ENV GF_SECURITY_ADMIN_PASSWORD=admin
+ENV GF_USERS_ALLOW_SIGN_UP=false
+ENV GF_INSTALL_PLUGINS=grafana-piechart-panel
+
+# Configurazione lingua italiana
+ENV GF_DEFAULT_LANGUAGE=it
+
+# Comando di avvio
+CMD ["grafana-server", \
+     "--config=/etc/grafana/grafana.ini", \
+     "--homepath=/usr/share/grafana", \
+     "--packaging=docker", \
+     "cfg:default.paths.logs=/var/log/grafana", \
+     "cfg:default.paths.data=/var/lib/grafana", \
+     "cfg:default.paths.plugins=/var/lib/grafana/plugins"
+    ]

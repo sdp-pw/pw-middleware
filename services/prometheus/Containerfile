@@ -1,0 +1,20 @@
+# Containerfile per Prometheus - SDP.PW Middleware
+FROM docker.io/prom/prometheus:v2.45.0
+
+# Copia configurazione personalizzata
+COPY prometheus.yml /etc/prometheus/prometheus.yml
+COPY rules/ /etc/prometheus/rules/
+
+# Crea directory per dati persistenti
+RUN mkdir -p /prometheus && chown -R nobody:nobody /prometheus
+
+# Espone porta Prometheus
+EXPOSE 9090
+
+# Comando di avvio con configurazione personalizzata
+CMD ["--config.file=/etc/prometheus/prometheus.yml", \
+     "--storage.tsdb.path=/prometheus", \
+     "--web.console.libraries=/etc/prometheus/console_libraries", \
+     "--web.console.templates=/etc/prometheus/consoles", \
+     "--web.enable-lifecycle", \
+     "--web.enable-admin-api"]

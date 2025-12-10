@@ -1,0 +1,33 @@
+[Unit]
+Description=SDP.PW RabbitMQ Exporter for Prometheus
+After=network-online.target
+Wants=network-online.target
+Requires=sdp-pw-rabbitmq.service
+After=sdp-pw-rabbitmq.service
+
+[Container]
+Image=sdp.pw/rabbitmq-exporter:latest
+Pull=never
+ContainerName=sdp-pw-rabbitmq-exporter
+Network=sdp_pw_services
+PublishPort=9419:9419
+# Environment variables from podman-compose-tls.yml
+Environment=RABBIT_URL=https://sdp-pw-rabbitmq:15671
+Environment=RABBIT_USER=admin
+Environment=RABBIT_PASSWORD=admin
+# Certificate Authority for RabbitMQ TLS verification
+Environment=CAFILE=/certs/ca/ca.crt
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/config/certs:/certs:ro
+HealthCmd=curl -f http://localhost:9419/metrics || exit 1
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=5
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

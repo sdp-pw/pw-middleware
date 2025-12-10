@@ -1,0 +1,119 @@
+# Containerfile per PostgreSQL - SDP.PW Middleware
+FROM docker.io/library/postgres:15.15-trixie
+
+# Installa utilità aggiuntive
+RUN apt-get update && apt-get install -y \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Crea directory per script di inizializzazione
+RUN mkdir -p /docker-entrypoint-initdb.d
+
+# Copia script di inizializzazione
+COPY init.sql /docker-entrypoint-initdb.d/01-init.sql
+
+# Script per configurare SSL dopo inizializzazione database
+RUN printf '%s\n' \
+  '#!/bin/bash' \
+  'set -euo pipefail' \
+  'PGDATA=/var/lib/postgresql/data' \
+  'CERT_DST=/var/lib/postgresql/certs' \
+  '' \
+  '# Configura SSL in postgresql.conf dopo inizializzazione' \
+  'if [ -f "$PGDATA/postgresql.conf" ]; then' \
+  '  echo "Configuring SSL in postgresql.conf..."' \
+  '  # Rimuovi configurazioni SSL esistenti' \
+  '  sed -i "/^ssl = /d" "$PGDATA/postgresql.conf" 2>/dev/null || true' \
+  '  sed -i "/^ssl_cert_file = /d" "$PGDATA/postgresql.conf" 2>/dev/null || true' \
+  '  sed -i "/^ssl_key_file = /d" "$PGDATA/postgresql.conf" 2>/dev/null || true' \
+  '  # Aggiungi configurazione SSL' \
+  '  echo "" >> "$PGDATA/postgresql.conf"' \
+  '  echo "# TLS Configuration (mandatory)" >> "$PGDATA/postgresql.conf"' \
+  '  echo "ssl = on" >> "$PGDATA/postgresql.conf"' \
+  '  echo "ssl_cert_file = '\''/var/lib/postgresql/certs/server.crt'\''" >> "$PGDATA/postgresql.conf"' \
+  '  echo "ssl_key_file = '\''/var/lib/postgresql/certs/server.key'\''" >> "$PGDATA/postgresql.conf"' \
+  '  echo "SSL configured in postgresql.conf"' \
+  'fi' \
+  > /docker-entrypoint-initdb.d/00-configure-ssl.sh
+RUN chmod +x /docker-entrypoint-initdb.d/00-configure-ssl.sh
+
+# Crea directory per log
+RUN mkdir -p /var/log/postgresql
+
+# Configurazione PostgreSQL
+# POSTGRES_USER non è impostato per creare l'utente 'postgres' di default
+# POSTGRES_DB non è impostato per permettere a init.sql di creare i database necessari
+ENV POSTGRES_PASSWORD=postgres
+ENV POSTGRES_INITDB_ARGS="--encoding=UTF8 --locale=C"
+ENV PGDATA=/var/lib/postgresql/data
+
+# Wrapper di avvio: richiede certificati TLS obbligatori
+# Usa l'entrypoint originale di PostgreSQL e aggiunge configurazione SSL dopo inizializzazione
+RUN mkdir -p /usr/local/bin
+RUN printf '%s\n' \
+  '#!/bin/bash' \
+  'set -euo pipefail' \
+  'CERT_SRC=/certs/postgres' \
+  'CERT_DST=/var/lib/postgresql/certs' \
+  'PGDATA=/var/lib/postgresql/data' \
+  '' \
+  '# Verifica che i certificati TLS siano presenti (obbligatori)' \
+  'if [ ! -f "$CERT_SRC/server.crt" ]; then' \
+  '  echo "ERROR: TLS certificate file not found: $CERT_SRC/server.crt" >&2' \
+  '  echo "TLS is mandatory for PostgreSQL. Please mount certificates." >&2' \
+  '  exit 1' \
+  'fi' \
+  'if [ ! -f "$CERT_SRC/server.key" ]; then' \
+  '  echo "ERROR: TLS private key file not found: $CERT_SRC/server.key" >&2' \
+  '  echo "TLS is mandatory for PostgreSQL. Please mount certificates." >&2' \
+  '  exit 1' \
+  'fi' \
+  '' \
+  '# Copia certificati TLS nella directory PostgreSQL (come root)' \
+  'echo "Setting up TLS certificates for PostgreSQL..."' \
+  'mkdir -p "$CERT_DST"' \
+  'cp "$CERT_SRC/server.crt" "$CERT_DST/server.crt"' \
+  'cp "$CERT_SRC/server.key" "$CERT_DST/server.key"' \
+  'chown postgres:postgres "$CERT_DST/server.crt" "$CERT_DST/server.key"' \
+  'chmod 640 "$CERT_DST/server.crt"' \
+  'chmod 600 "$CERT_DST/server.key"' \
+  '' \
+  '# Funzione per configurare SSL in postgresql.conf' \
+  'configure_ssl() {' \
+  '  local conf_file="$PGDATA/postgresql.conf"' \
+  '  if [ -f "$conf_file" ]; then' \
+  '    echo "Configuring SSL in postgresql.conf..."' \
+  '    # Rimuovi configurazioni SSL esistenti' \
+  '    sed -i "/^ssl = /d" "$conf_file" 2>/dev/null || true' \
+  '    sed -i "/^ssl_cert_file = /d" "$conf_file" 2>/dev/null || true' \
+  '    sed -i "/^ssl_key_file = /d" "$conf_file" 2>/dev/null || true' \
+  '    # Aggiungi configurazione SSL' \
+  '    echo "" >> "$conf_file"' \
+  '    echo "# TLS Configuration (mandatory)" >> "$conf_file"' \
+  '    echo "ssl = on" >> "$conf_file"' \
+  '    echo "ssl_cert_file = '\''/var/lib/postgresql/certs/server.crt'\''" >> "$conf_file"' \
+  '    echo "ssl_key_file = '\''/var/lib/postgresql/certs/server.key'\''" >> "$conf_file"' \
+  '    echo "SSL configured successfully"' \
+  '  fi' \
+  '}' \
+  '' \
+  '# Configura SSL se postgresql.conf esiste già (database già inizializzato)' \
+  'if [ -f "$PGDATA/postgresql.conf" ]; then' \
+  '  configure_ssl' \
+  'fi' \
+  '' \
+  '# Usa l'\''entrypoint originale di PostgreSQL' \
+  '# L'\''entrypoint originale gestisce l'\''inizializzazione e esegue script in /docker-entrypoint-initdb.d/' \
+  '# Lo script 00-configure-ssl.sh configurerà SSL dopo l'\''inizializzazione' \
+  'exec /usr/local/bin/docker-entrypoint.sh "$@"' \
+  > /usr/local/bin/start-with-certs.sh
+RUN chmod +x /usr/local/bin/start-with-certs.sh
+
+# Nota: gosu è già presente nell'immagine PostgreSQL standard
+
+# Espone porta
+EXPOSE 5432
+
+# Comando di avvio (eseguito tramite wrapper che richiede TLS obbligatorio)
+ENTRYPOINT ["/usr/local/bin/start-with-certs.sh"]
+CMD ["postgres"]

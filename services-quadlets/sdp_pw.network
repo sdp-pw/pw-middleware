@@ -1,0 +1,11 @@
+[Unit]
+Description=SDP.PW Services Network
+Documentation=https://docs.podman.io/en/latest/markdown/podman-network-create.1.html
+
+[Network]
+
+Driver=bridge
+
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,18 @@
+# Client RabbitMQ
+aio-pika==9.4.0
+
+# Database PostgreSQL asincrono
+asyncpg==0.29.0
+
+# Configurazione e validazione
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# Logging strutturato
+structlog==23.2.0
+
+# Utilities
+python-dotenv==1.0.0
+
+# Monitoring
+prometheus-client==0.23.1

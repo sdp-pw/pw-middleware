@@ -1,0 +1,52 @@
+# Containerfile per Gateway FastAPI
+FROM docker.io/library/python:3.12-slim
+
+# Installa dipendenze di sistema (curl per debug)
+RUN apt-get update && apt-get install -y \
+    gcc \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Crea directory di lavoro
+WORKDIR /app
+
+# Copia requirements
+COPY requirements.txt .
+
+# Installa dipendenze Python
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copia codice sorgente
+COPY . .
+
+# Crea directory per log
+RUN mkdir -p /app/logs
+
+# Variabili d'ambiente di default
+ENV HOST=0.0.0.0
+ENV PORT=8000
+ENV DEBUG=false
+
+ENV GATEWAY_TLS_ENABLED=true
+
+# Configurazione RabbitMQ
+ENV RABBITMQ_URL=amqps://admin:admin@sdp-pw-rabbitmq:5671/
+ENV RABBITMQ_EXCHANGE=factory.events
+ENV RABBITMQ_SECRET_KEY=gateway-secret-key-123
+ENV RABBITMQ_TLS_ENABLED=true
+
+# Configurazione Keycloak
+ENV KEYCLOAK_URL=https://sdp-pw-keycloak:8443
+ENV KEYCLOAK_REALM=sdp-pw
+ENV KEYCLOAK_CLIENT_ID=gateway-client
+ENV KEYCLOAK_CLIENT_SECRET=gateway-secret
+
+# Configurazione Database
+ENV DATABASE_URL=postgresql://postgres:postgres@postgres:5432/sdp_db?sslmode=require
+ENV DATABASE_SSL_ENABLED=true
+
+# Espone porta
+EXPOSE 8000
+
+# Comando di avvio
+CMD ["python", "main.py"]

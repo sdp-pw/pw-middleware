@@ -1,0 +1,18 @@
+# Containerfile per RabbitMQ Exporter - SDP.PW Middleware
+FROM docker.io/kbudde/rabbitmq-exporter:latest
+
+# Configurazione RabbitMQ (default, sovrascrivibile via env)
+ENV RABBIT_URL=https://sdp-pw-rabbitmq:15671
+ENV RABBIT_USER=admin
+ENV RABBIT_PASSWORD=admin
+
+# Configurazione TLS (default)
+# Nota: CAFILE deve essere passata al runtime perché dipende dal mount point dei certificati
+ENV SKIPVERIFY=false
+# CERTFILE e KEYFILE sono opzionali per Management API
+
+# Espone porta exporter
+EXPOSE 9419
+
+# Comando di avvio
+CMD ["rabbitmq_exporter"]

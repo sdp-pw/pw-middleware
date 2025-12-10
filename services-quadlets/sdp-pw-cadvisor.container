@@ -1,0 +1,25 @@
+[Unit]
+Description=SDP.PW cAdvisor (Container Advisor)
+Documentation=https://github.com/google/cadvisor
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=gcr.io/cadvisor/cadvisor:v0.47.0
+ContainerName=sdp-pw-cadvisor
+# Expose cAdvisor's web interface (for metrics)
+PublishPort=8080:8080
+# cAdvisor needs access to the host's filesystem for container metrics
+Volume=/:/rootfs:ro
+Volume=/sys:/sys:ro
+Volume=/home/iwk/.local/share/containers:/var/lib/containers:ro
+Network=sdp_pw_services
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,372 @@
+sensors:
+  telemetry:
+  - id: TEMP-L1-ST1-001
+    type: temperature
+    line_id: L1
+    station_id: ST-1
+    interval_seconds: 2
+    base_value: 75.0
+    noise_level: 0.1
+    trend_range:
+    - -5.0
+    - 5.0
+    unit: C
+    normal_range:
+    - 70.0
+    - 80.0
+    warning_range:
+    - 65.0
+    - 85.0
+    critical_range:
+    - 60.0
+    - 90.0
+    alarm_enabled: true
+  - id: PRESS-L1-ST1-001
+    type: pressure
+    line_id: L1
+    station_id: ST-1
+    interval_seconds: 3
+    base_value: 1.2
+    noise_level: 0.05
+    trend_range:
+    - -0.1
+    - 0.1
+    unit: bar
+    normal_range:
+    - 1.0999999999999999
+    - 1.3
+    warning_range:
+    - 1.0
+    - 1.4
+    critical_range:
+    - 0.7999999999999999
+    - 1.6
+    alarm_enabled: true
+  - id: VIB-L1-ST1-001
+    type: vibration
+    line_id: L1
+    station_id: ST-1
+    interval_seconds: 1
+    base_value: 0.5
+    noise_level: 0.02
+    trend_range:
+    - -0.2
+    - 0.2
+    unit: mm/s
+    normal_range:
+    - 0.3
+    - 0.7
+    warning_range:
+    - 0.2
+    - 0.8
+    critical_range:
+    - 0.0
+    - 1.0
+    alarm_enabled: true
+  - id: TEMP-L1-ST1-002
+    type: temperature
+    line_id: L1
+    station_id: ST-1
+    interval_seconds: 2
+    base_value: 76.0
+    noise_level: 0.1
+    trend_range:
+    - -5.0
+    - 5.0
+    unit: C
+    normal_range:
+    - 71.0
+    - 81.0
+    warning_range:
+    - 66.0
+    - 86.0
+    critical_range:
+    - 61.0
+    - 91.0
+    alarm_enabled: true
+  - id: PRESS-L1-ST1-002
+    type: pressure
+    line_id: L1
+    station_id: ST-1
+    interval_seconds: 3
+    base_value: 1.3
+    noise_level: 0.05
+    trend_range:
+    - -0.1
+    - 0.1
+    unit: bar
+    normal_range:
+    - 1.2
+    - 1.4000000000000001
+    warning_range:
+    - 1.1
+    - 1.5
+    critical_range:
+    - 0.9
+    - 1.7000000000000002
+    alarm_enabled: true
+  - id: TEMP-L2-ST2-001
+    type: temperature
+    line_id: L2
+    station_id: ST-2
+    interval_seconds: 2
+    base_value: 78.0
+    noise_level: 0.15
+    trend_range:
+    - -5.0
+    - 5.0
+    unit: C
+    normal_range:
+    - 73.0
+    - 83.0
+    warning_range:
+    - 68.0
+    - 88.0
+    critical_range:
+    - 63.0
+    - 93.0
+    alarm_enabled: true
+  - id: PRESS-L2-ST2-001
+    type: pressure
+    line_id: L2
+    station_id: ST-2
+    interval_seconds: 3
+    base_value: 1.4
+    noise_level: 0.06
+    trend_range:
+    - -0.1
+    - 0.1
+    unit: bar
+    normal_range:
+    - 1.2999999999999998
+    - 1.5
+    warning_range:
+    - 1.2
+    - 1.5999999999999999
+    critical_range:
+    - 0.9999999999999999
+    - 1.7999999999999998
+    alarm_enabled: true
+  - id: VIB-L2-ST2-001
+    type: vibration
+    line_id: L2
+    station_id: ST-2
+    interval_seconds: 1
+    base_value: 0.6
+    noise_level: 0.03
+    trend_range:
+    - -0.2
+    - 0.2
+    unit: mm/s
+    normal_range:
+    - 0.39999999999999997
+    - 0.8
+    warning_range:
+    - 0.3
+    - 0.8999999999999999
+    critical_range:
+    - 0.09999999999999998
+    - 1.1
+    alarm_enabled: true
+  - id: TEMP-L2-ST2-002
+    type: temperature
+    line_id: L2
+    station_id: ST-2
+    interval_seconds: 2
+    base_value: 79.0
+    noise_level: 0.15
+    trend_range:
+    - -5.0
+    - 5.0
+    unit: C
+    normal_range:
+    - 74.0
+    - 84.0
+    warning_range:
+    - 69.0
+    - 89.0
+    critical_range:
+    - 64.0
+    - 94.0
+    alarm_enabled: true
+  - id: PRESS-L2-ST2-002
+    type: pressure
+    line_id: L2
+    station_id: ST-2
+    interval_seconds: 3
+    base_value: 1.5
+    noise_level: 0.06
+    trend_range:
+    - -0.1
+    - 0.1
+    unit: bar
+    normal_range:
+    - 1.4
+    - 1.6
+    warning_range:
+    - 1.3
+    - 1.7
+    critical_range:
+    - 1.1
+    - 1.9
+    alarm_enabled: true
+  - id: TEMP-L3-ST3-001
+    type: temperature
+    line_id: L3
+    station_id: ST-3
+    interval_seconds: 2
+    base_value: 77.0
+    noise_level: 0.12
+    trend_range:
+    - -5.0
+    - 5.0
+    unit: C
+    normal_range:
+    - 72.0
+    - 82.0
+    warning_range:
+    - 67.0
+    - 87.0
+    critical_range:
+    - 62.0
+    - 92.0
+    alarm_enabled: true
+  - id: PRESS-L3-ST3-001
+    type: pressure
+    line_id: L3
+    station_id: ST-3
+    interval_seconds: 3
+    base_value: 1.35
+    noise_level: 0.055
+    trend_range:
+    - -0.1
+    - 0.1
+    unit: bar
+    normal_range:
+    - 1.25
+    - 1.4500000000000002
+    warning_range:
+    - 1.1500000000000001
+    - 1.55
+    critical_range:
+    - 0.9500000000000001
+    - 1.75
+    alarm_enabled: true
+  - id: VIB-L3-ST3-001
+    type: vibration
+    line_id: L3
+    station_id: ST-3
+    interval_seconds: 1
+    base_value: 0.55
+    noise_level: 0.025
+    trend_range:
+    - -0.2
+    - 0.2
+    unit: mm/s
+    normal_range:
+    - 0.35000000000000003
+    - 0.75
+    warning_range:
+    - 0.25000000000000006
+    - 0.8500000000000001
+    critical_range:
+    - 0.050000000000000044
+    - 1.05
+    alarm_enabled: true
+  - id: TEMP-L3-ST3-002
+    type: temperature
+    line_id: L3
+    station_id: ST-3
+    interval_seconds: 2
+    base_value: 77.5
+    noise_level: 0.12
+    trend_range:
+    - -5.0
+    - 5.0
+    unit: C
+    normal_range:
+    - 72.5
+    - 82.5
+    warning_range:
+    - 67.5
+    - 87.5
+    critical_range:
+    - 62.5
+    - 92.5
+    alarm_enabled: true
+  - id: PRESS-L3-ST3-002
+    type: pressure
+    line_id: L3
+    station_id: ST-3
+    interval_seconds: 3
+    base_value: 1.4
+    noise_level: 0.055
+    trend_range:
+    - -0.1
+    - 0.1
+    unit: bar
+    normal_range:
+    - 1.2999999999999998
+    - 1.5
+    warning_range:
+    - 1.2
+    - 1.5999999999999999
+    critical_range:
+    - 0.9999999999999999
+    - 1.7999999999999998
+    alarm_enabled: true
+  quality:
+  - id: QA-L1-ST1-001
+    line_id: L1
+    station_id: ST-1
+    interval_seconds: 10
+    nc_probability: 0.08
+    nc_codes:
+    - DIM_OUT_OF_TOL
+    - SURFACE_DEFECT
+    - MATERIAL_HARDNESS
+    severities:
+    - LOW
+    - MEDIUM
+    - HIGH
+    - CRITICAL
+  - id: QA-L2-ST2-001
+    line_id: L2
+    station_id: ST-2
+    interval_seconds: 12
+    nc_probability: 0.06
+    nc_codes:
+    - COLOR_VARIATION
+    - WEIGHT_DEVIATION
+    - SURFACE_DEFECT
+    severities:
+    - MEDIUM
+    - HIGH
+    - CRITICAL
+  - id: QA-L3-ST3-001
+    line_id: L3
+    station_id: ST-3
+    interval_seconds: 15
+    nc_probability: 0.05
+    nc_codes:
+    - DIM_OUT_OF_TOL
+    - COLOR_VARIATION
+    - WEIGHT_DEVIATION
+    severities:
+    - LOW
+    - MEDIUM
+    - HIGH
+    - CRITICAL
+  global:
+    gateway_url: https://sdp-pw-gateway:8000
+    jwt_token: sensor-token-123
+    simulation_duration_minutes: 30
+    log_level: INFO
+    network_name: sdp_pw_sensors-net
+    http:
+      gateway_url: https://sdp-pw-gateway:8000
+      timeout_seconds: 30
+      retry_count: 3
+      use_jwt: true
+      verify_tls: true
+      ca_cert: /certs/ca/ca.crt

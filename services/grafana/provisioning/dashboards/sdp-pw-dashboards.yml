@@ -1,0 +1,14 @@
+# Grafana Dashboard Provisioning - SDP.PW Middleware
+
+apiVersion: 1
+
+providers:
+  - name: 'SDP.PW Dashboards'
+    orgId: 1
+    folder: 'SDP.PW Middleware'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards

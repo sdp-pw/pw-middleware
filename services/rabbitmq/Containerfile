@@ -1,0 +1,67 @@
+# Containerfile per RabbitMQ con configurazione TLS obbligatoria
+FROM docker.io/library/rabbitmq:4.1.6-management
+
+# Copia configurazione TLS
+COPY rabbitmq-tls.conf /etc/rabbitmq/rabbitmq.conf
+COPY definitions.json /etc/rabbitmq/definitions.json
+
+# Wrapper di avvio: verifica certificati TLS obbligatori e imposta permessi
+RUN mkdir -p /usr/local/bin
+RUN printf '%s\n' \
+  '#!/bin/bash' \
+  'set -euo pipefail' \
+  'CERT_SRC=/certs/rabbitmq' \
+  'CERT_DST=/etc/rabbitmq/certs' \
+  '' \
+  '# Verifica che i certificati TLS siano presenti (obbligatori)' \
+  'if [ ! -f "$CERT_SRC/server.crt" ]; then' \
+  '  echo "ERROR: TLS certificate file not found: $CERT_SRC/server.crt" >&2' \
+  '  echo "TLS is mandatory for RabbitMQ. Please mount certificates." >&2' \
+  '  exit 1' \
+  'fi' \
+  'if [ ! -f "$CERT_SRC/server.key" ]; then' \
+  '  echo "ERROR: TLS private key file not found: $CERT_SRC/server.key" >&2' \
+  '  echo "TLS is mandatory for RabbitMQ. Please mount certificates." >&2' \
+  '  exit 1' \
+  'fi' \
+  'if [ ! -f "/certs/ca/ca.crt" ]; then' \
+  '  echo "ERROR: CA certificate file not found: /certs/ca/ca.crt" >&2' \
+  '  echo "TLS is mandatory for RabbitMQ. Please mount certificates." >&2' \
+  '  exit 1' \
+  'fi' \
+  '' \
+  '# Copia certificati nella directory RabbitMQ con permessi corretti' \
+  'echo "Setting up TLS certificates for RabbitMQ..."' \
+  'mkdir -p "$CERT_DST"' \
+  'cp "$CERT_SRC/server.crt" "$CERT_DST/server.crt"' \
+  'cp "$CERT_SRC/server.key" "$CERT_DST/server.key"' \
+  'cp /certs/ca/ca.crt "$CERT_DST/ca.crt"' \
+  '' \
+  '# Imposta permessi: RabbitMQ viene eseguito come utente rabbitmq (UID 999)' \
+  'chown rabbitmq:rabbitmq "$CERT_DST/server.crt" "$CERT_DST/server.key" "$CERT_DST/ca.crt"' \
+  'chmod 644 "$CERT_DST/server.crt" "$CERT_DST/ca.crt"' \
+  'chmod 600 "$CERT_DST/server.key"' \
+  '' \
+  '# Aggiorna configurazione con path corretti' \
+  'sed -i "s|/certs/rabbitmq/server.crt|$CERT_DST/server.crt|g" /etc/rabbitmq/rabbitmq.conf' \
+  'sed -i "s|/certs/rabbitmq/server.key|$CERT_DST/server.key|g" /etc/rabbitmq/rabbitmq.conf' \
+  'sed -i "s|/certs/ca/ca.crt|$CERT_DST/ca.crt|g" /etc/rabbitmq/rabbitmq.conf' \
+  '' \
+  'echo "TLS configured successfully. Starting RabbitMQ..."' \
+  'exec "$@"' \
+  > /usr/local/bin/run.sh
+RUN chmod +x /usr/local/bin/run.sh
+
+# Crea directory per certificati
+RUN mkdir -p /etc/rabbitmq/certs
+
+# Configurazione RabbitMQ (default)
+ENV RABBITMQ_DEFAULT_USER=admin
+ENV RABBITMQ_DEFAULT_PASS=admin
+
+# Espone porte (5672 AMQP, 5671 AMQPS, 15672 Management HTTP, 15671 Management HTTPS)
+EXPOSE 5672 5671 15672 15671 25672
+
+# Comando di avvio (eseguito tramite wrapper che richiede TLS obbligatorio)
+ENTRYPOINT ["/usr/local/bin/run.sh"]
+CMD ["rabbitmq-server"]

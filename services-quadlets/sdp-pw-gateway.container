@@ -1,0 +1,52 @@
+[Unit]
+Description=SDP.PW Gateway FastAPI
+Documentation=https://fastapi.tiangolo.com/
+Wants=network-online.target
+After=network-online.target
+Requires=sdp-pw-rabbitmq.service sdp-pw-keycloak.service
+After=sdp-pw-rabbitmq.service sdp-pw-keycloak.service
+
+[Container]
+Image=sdp.pw/gateway:latest
+Pull=never
+ContainerName=sdp-pw-gateway
+Environment=HOST=0.0.0.0
+Environment=PORT=8000
+Environment=DEBUG=false
+Environment=GATEWAY_TLS_ENABLED=true
+Environment=GATEWAY_TLS_CERTFILE=/certs/gateway/server.crt
+Environment=GATEWAY_TLS_KEYFILE=/certs/gateway/server.key
+Environment=RABBITMQ_URL=amqps://admin:admin@sdp-pw-rabbitmq:5671/
+Environment=RABBITMQ_EXCHANGE=factory.events
+Environment=RABBITMQ_SECRET_KEY=gateway-secret-key-123
+Environment=KEYCLOAK_URL=https://sdp-pw-keycloak:8443
+Environment=KEYCLOAK_REALM=sdp-pw
+Environment=KEYCLOAK_CLIENT_ID=gateway-client
+Environment=KEYCLOAK_CLIENT_SECRET=gateway-secret
+Environment=DATABASE_URL=postgresql://postgres:postgres@postgres:5432/sdp_db?sslmode=require
+Environment=DATABASE_SSL_ENABLED=true
+Environment=KEYCLOAK_CA_CERT=/certs/ca/ca.crt
+Environment=SSL_CERT_FILE=/certs/ca/ca.crt
+Environment=DATABASE_CA_CERT=/certs/ca/ca.crt
+Environment=RABBITMQ_CA_CERT=/certs/ca/ca.crt
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/config/certs/ca:/certs/ca:ro
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/logs/gateway-logs:/app/logs
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/config/certs/gateway:/certs/gateway:ro
+PublishPort=8000:8000
+Network=sdp_pw_infrastructure
+Network=sdp_pw_services
+Network=sdp_pw_sensors
+HealthCmd=curl -f -k https://localhost:8000/health
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=5
+
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

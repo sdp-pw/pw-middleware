@@ -1,0 +1,41 @@
+[Unit]
+Description=SDP.PW RabbitMQ Message Broker
+Documentation=https://www.rabbitmq.com/documentation.html
+Wants=network-online.target
+After=network-online.target
+Requires=sdp-pw-postgres.service
+After=sdp-pw-postgres.service
+
+[Container]
+Image=sdp.pw/rabbitmq:latest
+Pull=never
+ContainerName=sdp-pw-rabbitmq
+Environment=RABBITMQ_DEFAULT_USER=admin
+Environment=RABBITMQ_DEFAULT_PASS=admin
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/rabbitmq/data:/var/lib/rabbitmq:U
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/rabbitmq/logs:/var/log/rabbitmq:U
+# Configurazioni opzionali (baked in image)
+# Rimossi per permettere al wrapper di modificare il file config
+# Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+# Volume=/home/iwk/unipegaso/tesi/pw-middleware/services/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+# Certificati per custom image
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/config/certs/rabbitmq:/certs/rabbitmq:ro
+Volume=/home/iwk/unipegaso/tesi/pw-middleware/config/certs/ca:/certs/ca:ro
+PublishPort=5672:5672
+PublishPort=5671:5671
+PublishPort=15672:15672
+HealthCmd=rabbitmq-diagnostics ping
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=5
+Network=sdp_pw_services
+
+
+[Service]
+Restart=always
+RestartSec=10
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
